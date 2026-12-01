@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>ห้องคุยรวม</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #eef1f6; --panel: #ffffff; --text: #1b2233; --muted: #6b7489;
+    --line: #dde2ec; --mine: #2f45c5; --mine-text: #ffffff; --other: #e6eaf3;
+    --accent: #2f45c5;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #10131c; --panel: #171b27; --text: #e8ebf3; --muted: #8a93a8;
+      --line: #262c3c; --mine: #5a6dff; --mine-text: #ffffff; --other: #232a3b;
+      --accent: #7f8dff;
+    }
+  }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; margin: 0; }
+  body {
+    font-family: "IBM Plex Sans Thai", system-ui, -apple-system, "Segoe UI", sans-serif;
+    background: var(--bg); color: var(--text);
+    display: flex; flex-direction: column; align-items: center;
+    padding: env(safe-area-inset-top) 0 env(safe-area-inset-bottom);
+  }
+  .app { width: 100%; max-width: 720px; height: 100%; display: flex; flex-direction: column; background: var(--panel); }
+  header { display: flex; align-items: center; justify-content: space-between; padding: 12px 16px; border-bottom: 1px solid var(--line); }
+  header h1 { font-size: 17px; font-weight: 600; margin: 0; }
+  #me { font-size: 13px; color: var(--muted); background: none; border: 0; cursor: pointer; font-family: inherit; }
+  #me:hover { color: var(--accent); }
+  #notice { padding: 8px 16px; font-size: 14px; border-bottom: 1px solid var(--line); background: color-mix(in srgb, var(--accent) 14%, var(--panel)); }
+  #list { flex: 1; overflow-y: auto; padding: 16px; display: flex; flex-direction: column; gap: 10px; }
+  .empty { margin: auto; color: var(--muted); font-size: 14px; }
+  .msg { max-width: 82%; display: flex; flex-direction: column; gap: 2px; align-self: flex-start; }
+  .msg.mine { align-self: flex-end; align-items: flex-end; }
+  .meta { font-size: 12px; color: var(--muted); padding: 0 4px; }
+  .bubble { background: var(--other); padding: 8px 12px; border-radius: 14px 14px 14px 4px; line-height: 1.5; white-space: pre-wrap; overflow-wrap: anywhere; }
+  .mine .bubble { background: var(--mine); color: var(--mine-text); border-radius: 14px 14px 4px 14px; }
+  #form { display: flex; gap: 8px; padding: 10px 12px; border-top: 1px solid var(--line); }
+  #text { flex: 1; font: inherit; font-size: 16px; color: var(--text); background: var(--bg); border: 1px solid var(--line); border-radius: 20px; padding: 9px 14px; outline: none; }
+  #text:disabled { opacity: .6; }
+  #text:focus-visible, button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  #send { font: inherit; font-weight: 500; color: #fff; background: var(--accent); border: 0; border-radius: 20px; padding: 0 18px; cursor: pointer; }
+  #send:disabled { opacity: .5; cursor: default; }
+  #toast { position: fixed; left: 50%; bottom: 84px; transform: translateX(-50%); background: var(--text); color: var(--panel); padding: 8px 14px; border-radius: 10px; font-size: 14px; opacity: 0; pointer-events: none; transition: opacity .2s; }
+  #toast.show { opacity: 1; }
+  dialog { border: 1px solid var(--line); border-radius: 14px; background: var(--panel); color: var(--text); padding: 22px; width: min(340px, 90vw); }
+  dialog::backdrop { background: rgba(10, 14, 24, .55); }
+  dialog h2 { margin: 0 0 4px; font-size: 18px; }
+  dialog p { margin: 0 0 14px; color: var(--muted); font-size: 14px; }
+  dialog input { width: 100%; font: inherit; font-size: 16px; color: var(--text); background: var(--bg); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; margin-bottom: 12px; }
+  dialog button { width: 100%; font: inherit; font-weight: 500; color: #fff; background: var(--accent); border: 0; border-radius: 10px; padding: 10px; cursor: pointer; }
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <h1 id="title">ห้องคุยรวม</h1>
+    <button id="me" type="button" title="เปลี่ยนชื่อ"></button>
+  </header>
+  <div id="notice" hidden></div>
+  <div id="list" aria-live="polite"><div class="empty">กำลังโหลดข้อความ...</div></div>
+  <form id="form" autocomplete="off">
+    <input id="text" maxlength="500" placeholder="พิมพ์ข้อความ แล้วกด Enter" aria-label="ข้อความ">
+    <button id="send" type="submit">ส่ง</button>
+  </form>
+</div>
+<div id="toast" role="status"></div>
+
+<dialog id="nameDialog">
+  <form method="dialog" id="nameForm">
+    <h2>ตั้งชื่อเล่นของคุณ</h2>
+    <p>ชื่อนี้จะแสดงข้างข้อความที่คุณส่ง</p>
+    <input id="nameInput" maxlength="20" required placeholder="เช่น ไง">
+    <button type="submit">เข้าห้องคุย</button>
+  </form>
+</dialog>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import { getFirestore, collection, doc, addDoc, query, orderBy, limit, onSnapshot, serverTimestamp }
+  from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+import { firebaseConfig, DEFAULTS } from "./config.js";
+
+const db = getFirestore(initializeApp(firebaseConfig));
+const $ = (id) => document.getElementById(id);
+const list = $("list"), text = $("text"), send = $("send"), meEl = $("me"), notice = $("notice");
+const dialog = $("nameDialog"), nameInput = $("nameInput");
+
+const store = {
+  get(k) { try { return localStorage.getItem(k); } catch { return null; } },
+  set(k, v) { try { localStorage.setItem(k, v); } catch {} }
+};
+function toast(msg) {
+  const t = $("toast"); t.textContent = msg; t.classList.add("show");
+  clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.remove("show"), 2500);
+}
+
+let cid = store.get("cid");
+if (!cid) { cid = crypto.randomUUID(); store.set("cid", cid); }
+let name = store.get("name") || "";
+
+// ---------- ตั้งค่าห้องจากหลังบ้าน ----------
+let cfg = { ...DEFAULTS }, banned = false;
+function applyCfg() {
+  document.title = cfg.title;
+  $("title").textContent = cfg.title;
+  const root = document.documentElement.style;
+  root.setProperty("--accent", cfg.accent);
+  root.setProperty("--mine", cfg.accent);
+  notice.hidden = !cfg.announcement;
+  notice.textContent = cfg.announcement;
+  text.maxLength = cfg.maxLen;
+  const off = cfg.locked || banned;
+  text.disabled = send.disabled = off;
+  text.placeholder = banned ? "บัญชีของคุณถูกระงับการใช้งาน"
+    : cfg.locked ? "ห้องปิดชั่วคราว (อ่านได้อย่างเดียว)" : "พิมพ์ข้อความ แล้วกด Enter";
+}
+onSnapshot(doc(db, "settings", "main"), (s) => { cfg = { ...DEFAULTS, ...(s.data() || {}) }; applyCfg(); });
+onSnapshot(doc(db, "bans", cid), (s) => { banned = s.exists(); applyCfg(); });
+
+// ---------- ชื่อเล่น ----------
+function setName(n) {
+  name = n.trim().slice(0, 20);
+  store.set("name", name);
+  meEl.textContent = "คุณคือ " + name + " · เปลี่ยนชื่อ";
+}
+function askName() { nameInput.value = name; dialog.showModal(); nameInput.focus(); }
+$("nameForm").addEventListener("submit", () => { if (nameInput.value.trim()) setName(nameInput.value); text.focus(); });
+dialog.addEventListener("cancel", (e) => { if (!name) e.preventDefault(); });
+meEl.addEventListener("click", askName);
+if (name) setName(name); else askName();
+
+// ---------- แสดงข้อความ ----------
+function fmtTime(ts) {
+  return ts ? ts.toDate().toLocaleTimeString("th-TH", { hour: "2-digit", minute: "2-digit" }) : "";
+}
+function render(docs) {
+  const nearBottom = list.scrollHeight - list.scrollTop - list.clientHeight < 120;
+  list.textContent = "";
+  if (!docs.length) {
+    const e = document.createElement("div");
+    e.className = "empty";
+    e.textContent = "ยังไม่มีข้อความ ลองทักทายเป็นคนแรกได้เลย";
+    list.append(e);
+    return;
+  }
+  for (const d of docs) {
+    const m = d.data();
+    const wrap = document.createElement("div");
+    wrap.className = "msg" + (m.cid === cid ? " mine" : "");
+    const meta = document.createElement("div");
+    meta.className = "meta";
+    meta.textContent = (m.cid === cid ? "" : m.name + " · ") + fmtTime(m.createdAt);
+    const bubble = document.createElement("div");
+    bubble.className = "bubble";
+    bubble.textContent = m.text;
+    wrap.append(meta, bubble);
+    list.append(wrap);
+  }
+  if (nearBottom || list.dataset.first !== "done") {
+    list.scrollTop = list.scrollHeight;
+    list.dataset.first = "done";
+  }
+}
+const q = query(collection(db, "messages"), orderBy("createdAt", "desc"), limit(100));
+onSnapshot(q, (snap) => render(snap.docs.slice().reverse()), (err) => {
+  console.error(err);
+  list.textContent = "";
+  const e = document.createElement("div");
+  e.className = "empty";
+  e.textContent = "เชื่อมต่อไม่ได้ ตรวจสอบ config.js และ Firestore Rules";
+  list.append(e);
+});
+
+// ---------- ส่งข้อความ ----------
+let last = 0;
+$("form").addEventListener("submit", async (ev) => {
+  ev.preventDefault();
+  const t = text.value.trim();
+  if (!t || !name || cfg.locked || banned) return;
+  if (Date.now() - last < cfg.cooldown * 1000) { toast("ส่งเร็วเกินไป รอสักครู่"); return; }
+  const low = t.toLowerCase();
+  if ((cfg.bannedWords || []).some((w) => w && low.includes(String(w).toLowerCase()))) {
+    toast("ข้อความมีคำที่ไม่อนุญาต");
+    return;
+  }
+  last = Date.now();
+  send.disabled = true;
+  text.value = "";
+  try {
+    await addDoc(collection(db, "messages"), { name, text: t.slice(0, cfg.maxLen), cid, createdAt: serverTimestamp() });
+  } catch (err) {
+    console.error(err);
+    text.value = t;
+    toast("ส่งไม่สำเร็จ");
+  } finally {
+    applyCfg();
+    if (!text.disabled) text.focus();
+  }
+});
+</script>
+</body>
+</html>
