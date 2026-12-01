@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>หลังบ้าน</title>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root { --bg:#eef1f6; --panel:#fff; --text:#1b2233; --muted:#6b7489; --line:#dde2ec; --accent:#2f45c5; --danger:#c53030; }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg:#10131c; --panel:#171b27; --text:#e8ebf3; --muted:#8a93a8; --line:#262c3c; --accent:#7f8dff; --danger:#ff6b6b; }
+  }
+  * { box-sizing: border-box; }
+  body { margin:0; font-family:"IBM Plex Sans Thai",system-ui,sans-serif; background:var(--bg); color:var(--text); }
+  main { max-width: 760px; margin: 0 auto; padding: 16px; display:flex; flex-direction:column; gap:16px; }
+  .card { background:var(--panel); border:1px solid var(--line); border-radius:12px; padding:16px; }
+  h1 { font-size:20px; margin:0; } h2 { font-size:16px; margin:0 0 12px; }
+  label { display:block; font-size:14px; margin:12px 0 4px; }
+  .hint { color:var(--muted); font-size:12px; }
+  input[type=text], input[type=email], input[type=password], input[type=number], textarea {
+    width:100%; font:inherit; font-size:15px; color:var(--text); background:var(--bg);
+    border:1px solid var(--line); border-radius:8px; padding:8px 10px;
+  }
+  input[type=color] { width:60px; height:36px; border:1px solid var(--line); border-radius:8px; background:none; padding:2px; }
+  .row { display:flex; gap:12px; flex-wrap:wrap; } .row > div { flex:1; min-width:140px; }
+  .check { display:flex; align-items:center; gap:8px; margin-top:14px; }
+  button { font:inherit; font-size:14px; font-weight:500; border:0; border-radius:8px; padding:8px 14px; cursor:pointer; color:#fff; background:var(--accent); }
+  button.ghost { background:none; color:var(--text); border:1px solid var(--line); }
+  button.danger { background:var(--danger); }
+  button.small { padding:4px 10px; font-size:13px; }
+  button:focus-visible, input:focus-visible, textarea:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+  header { display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; }
+  .item { display:flex; align-items:flex-start; justify-content:space-between; gap:10px; padding:8px 0; border-top:1px solid var(--line); }
+  .item:first-child { border-top:0; }
+  .item .body { min-width:0; } .item .txt { overflow-wrap:anywhere; white-space:pre-wrap; }
+  .item .acts { display:flex; gap:6px; flex-shrink:0; }
+  .meta { font-size:12px; color:var(--muted); }
+  #toast { position:fixed; left:50%; bottom:24px; transform:translateX(-50%); background:var(--text); color:var(--panel); padding:8px 14px; border-radius:10px; font-size:14px; opacity:0; pointer-events:none; transition:opacity .2s; }
+  #toast.show { opacity:1; }
+  [hidden] { display:none !important; }
+</style>
+</head>
+<body>
+<main>
+  <section id="login" class="card" style="max-width:380px;margin:40px auto 0;width:100%">
+    <h1>เข้าสู่ระบบหลังบ้าน</h1>
+    <form id="loginForm">
+      <label for="em">อีเมลแอดมิน</label><input id="em" type="email" required autocomplete="username">
+      <label for="pw">รหัสผ่าน</label><input id="pw" type="password" required autocomplete="current-password">
+      <p id="loginErr" class="hint" style="color:var(--danger)"></p>
+      <button type="submit" style="width:100%">เข้าสู่ระบบ</button>
+    </form>
+  </section>
+
+  <div id="panel" hidden style="display:flex;flex-direction:column;gap:16px">
+    <header>
+      <h1>หลังบ้านห้องคุย</h1>
+      <div><span class="hint" id="uid"></span> <button class="ghost small" id="logout">ออกจากระบบ</button></div>
+    </header>
+
+    <section class="card">
+      <h2>ตั้งค่าห้อง</h2>
+      <form id="cfg">
+        <label for="f-title">ชื่อห้อง</label><input id="f-title" type="text" maxlength="40">
+        <label for="f-ann">ประกาศหน้าห้อง</label>
+        <textarea id="f-ann" rows="2" maxlength="200"></textarea>
+        <span class="hint">เว้นว่างไว้ถ้าไม่ต้องการแสดงประกาศ</span>
+        <div class="row">
+          <div><label for="f-accent">สีหลัก</label><input id="f-accent" type="color"></div>
+          <div><label for="f-max">ความยาวข้อความสูงสุด (1-500)</label><input id="f-max" type="number" min="1" max="500"></div>
+          <div><label for="f-cd">หน่วงเวลาระหว่างข้อความ (วินาที)</label><input id="f-cd" type="number" min="0" max="60"></div>
+        </div>
+        <label for="f-bw">คำต้องห้าม (บรรทัดละ 1 คำ)</label>
+        <textarea id="f-bw" rows="3"></textarea>
+        <label class="check"><input id="f-lock" type="checkbox"> ปิดห้องชั่วคราว (ทุกคนอ่านได้อย่างเดียว)</label>
+        <p><button type="submit">บันทึกการตั้งค่า</button></p>
+      </form>
+    </section>
+
+    <section class="card"><h2>ข้อความล่าสุด</h2><div id="msgs"></div></section>
+    <section class="card"><h2>ผู้ใช้ที่ถูกระงับ</h2><div id="bans"></div></section>
+    <section class="card">
+      <h2>ล้างข้อมูล</h2>
+      <button class="danger" id="wipe">ลบข้อความทั้งหมด</button>
+    </section>
+  </div>
+</main>
+<div id="toast" role="status"></div>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import { getAuth, signInWithEmailAndPassword, onAuthStateChanged, signOut }
+  from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import { getFirestore, collection, doc, setDoc, deleteDoc, onSnapshot, query, orderBy, limit,
+  getDocs, writeBatch, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+import { firebaseConfig, DEFAULTS } from "./config.js";
+
+const app = initializeApp(firebaseConfig);
+const auth = getAuth(app), db = getFirestore(app);
+const $ = (id) => document.getElementById(id);
+
+function toast(msg) {
+  const t = $("toast"); t.textContent = msg; t.classList.add("show");
+  clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.remove("show"), 2500);
+}
+async function run(fn, ok) {
+  try { await fn(); if (ok) toast(ok); }
+  catch (e) { console.error(e); toast("ไม่สำเร็จ: ไม่มีสิทธิ์แอดมิน (ตรวจ UID ใน Rules)"); }
+}
+function el(tag, cls, txt) {
+  const n = document.createElement(tag);
+  if (cls) n.className = cls;
+  if (txt != null) n.textContent = txt;
+  return n;
+}
+function fmt(ts) {
+  return ts ? ts.toDate().toLocaleString("th-TH", { dateStyle: "short", timeStyle: "short" }) : "";
+}
+
+// ---------- login ----------
+$("loginForm").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  $("loginErr").textContent = "";
+  try { await signInWithEmailAndPassword(auth, $("em").value, $("pw").value); }
+  catch { $("loginErr").textContent = "อีเมลหรือรหัสผ่านไม่ถูกต้อง"; }
+});
+$("logout").addEventListener("click", () => signOut(auth));
+
+let started = false;
+onAuthStateChanged(auth, (user) => {
+  $("login").hidden = !!user;
+  $("panel").hidden = !user;
+  if (user) { $("uid").textContent = "UID: " + user.uid; start(); }
+});
+
+// ---------- panel ----------
+function start() {
+  if (started) return;
+  started = true;
+
+  // settings
+  let filled = false;
+  onSnapshot(doc(db, "settings", "main"), (s) => {
+    if (filled) return;
+    filled = true;
+    const c = { ...DEFAULTS, ...(s.data() || {}) };
+    $("f-title").value = c.title;
+    $("f-ann").value = c.announcement;
+    $("f-accent").value = c.accent;
+    $("f-max").value = c.maxLen;
+    $("f-cd").value = c.cooldown;
+    $("f-bw").value = (c.bannedWords || []).join("\n");
+    $("f-lock").checked = !!c.locked;
+  });
+  $("cfg").addEventListener("submit", (e) => {
+    e.preventDefault();
+    const clamp = (v, a, b) => Math.min(b, Math.max(a, Number(v) || 0));
+    run(() => setDoc(doc(db, "settings", "main"), {
+      title: $("f-title").value.trim() || DEFAULTS.title,
+      announcement: $("f-ann").value.trim(),
+      accent: $("f-accent").value,
+      maxLen: clamp($("f-max").value, 1, 500),
+      cooldown: clamp($("f-cd").value, 0, 60),
+      locked: $("f-lock").checked,
+      bannedWords: $("f-bw").value.split("\n").map((w) => w.trim()).filter(Boolean)
+    }), "บันทึกแล้ว");
+  });
+
+  // messages
+  onSnapshot(query(collection(db, "messages"), orderBy("createdAt", "desc"), limit(100)), (snap) => {
+    const box = $("msgs"); box.textContent = "";
+    if (snap.empty) box.append(el("p", "hint", "ยังไม่มีข้อความ"));
+    snap.docs.forEach((d) => {
+      const m = d.data();
+      const row = el("div", "item"), body = el("div", "body");
+      body.append(el("div", "meta", `${m.name} · ${fmt(m.createdAt)} · ${String(m.cid).slice(0, 8)}`), el("div", "txt", m.text));
+      const acts = el("div", "acts");
+      const del = el("button", "ghost small", "ลบ");
+      del.onclick = () => run(() => deleteDoc(d.ref), "ลบแล้ว");
+      const ban = el("button", "danger small", "ระงับ");
+      ban.onclick = () => confirm(`ระงับ "${m.name}" ?`) &&
+        run(() => setDoc(doc(db, "bans", m.cid), { name: m.name, at: serverTimestamp() }), "ระงับแล้ว");
+      acts.append(del, ban); row.append(body, acts); box.append(row);
+    });
+  });
+
+  // bans
+  onSnapshot(collection(db, "bans"), (snap) => {
+    const box = $("bans"); box.textContent = "";
+    if (snap.empty) box.append(el("p", "hint", "ไม่มีผู้ใช้ที่ถูกระงับ"));
+    snap.docs.forEach((d) => {
+      const b = d.data(), row = el("div", "item"), body = el("div", "body");
+      body.append(el("div", "txt", b.name), el("div", "meta", `${d.id.slice(0, 8)} · ${fmt(b.at)}`));
+      const un = el("button", "ghost small", "ยกเลิกระงับ");
+      un.onclick = () => run(() => deleteDoc(d.ref), "ยกเลิกแล้ว");
+      row.append(body, un); box.append(row);
+    });
+  });
+
+  // wipe
+  $("wipe").addEventListener("click", () => {
+    if (!confirm("ลบข้อความทั้งหมดถาวร ยืนยัน?")) return;
+    run(async () => {
+      for (;;) {
+        const snap = await getDocs(query(collection(db, "messages"), limit(400)));
+        if (snap.empty) break;
+        const b = writeBatch(db);
+        snap.docs.forEach((d) => b.delete(d.ref));
+        await b.commit();
+      }
+    }, "ลบทั้งหมดแล้ว");
+  });
+}
+</script>
+</body>
+</html>
